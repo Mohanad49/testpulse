@@ -11,7 +11,7 @@ as a static snapshot. Read the
 [flakiness leaderboard](https://testpulse-eight.vercel.app/suites/testpulse-dashboard-e2e/flaky)
 first; it is the point of the whole project.
 
-Five repositories are wired to report into it, each on its own nightly
+Six repositories are wired to report into it, each on its own nightly
 schedule, through the composite action documented below. A suite appears on the
 dashboard after its first nightly run, so the suite selector is the accurate
 record of what has landed:
@@ -23,6 +23,7 @@ record of what has landed:
 | `saucedemo-selenium` | [open-source-webapp-qa-portfolio](https://github.com/Mohanad49/open-source-webapp-qa-portfolio) | Selenium/pytest |
 | `github-api` | [github-api-tests](https://github.com/Mohanad49/github-api-tests) | requests/pytest |
 | `restful-booker-api` | [api-testing-framework-ci](https://github.com/Mohanad49/api-testing-framework-ci) | Postman/Newman |
+| `caldiy-api-v2` · `caldiy-e2e` · `caldiy-bdd` · `caldiy-performance-gates` | [caldiy-qa-strategy](https://github.com/Mohanad49/caldiy-qa-strategy) | pytest/httpx, Playwright/Cucumber, k6 |
 
 Three of those schedules also run the same commit three times a night. That is
 not redundancy — it is the only way to generate the same-commit disagreements
