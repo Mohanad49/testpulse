@@ -312,3 +312,8 @@ action.yml                composite GitHub Action
 docker/                   API and web images
 scripts/seed_e2e.py       seeds a database from committed fixtures
 ```
+
+## License
+
+[MIT](LICENSE). The composite action is meant to be pointed at from other people's
+workflows, so it needs a licence that says they may.
