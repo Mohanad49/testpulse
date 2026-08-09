@@ -11,24 +11,47 @@ as a static snapshot. Read the
 [flakiness leaderboard](https://testpulse-eight.vercel.app/suites/testpulse-dashboard-e2e/flaky)
 first; it is the point of the whole project.
 
-Six repositories are wired to report into it, each on its own nightly
-schedule, through the composite action documented below. A suite appears on the
-dashboard after its first nightly run, so the suite selector is the accurate
-record of what has landed:
+Eight repositories are wired to report into it through the composite action
+documented below — seven on their own nightly schedule, and one deliberately
+not. A suite appears on the dashboard after its first run lands, so the suite
+selector is the accurate record of what is actually reporting:
 
 | Suite | Source | Stack |
 |---|---|---|
 | `testpulse-core` · `testpulse-api` · `testpulse-dashboard-e2e` | this repo | pytest, Playwright |
+| `caldiy-api-v2` · `caldiy-e2e` · `caldiy-bdd` · `caldiy-performance-gates` | [caldiy-qa-strategy](https://github.com/Mohanad49/caldiy-qa-strategy) | pytest/httpx, Playwright/Cucumber, k6 |
 | `orangehrm-e2e` | [orangehrm-playwright](https://github.com/Mohanad49/orangehrm-playwright) | Playwright/TypeScript |
 | `saucedemo-selenium` | [open-source-webapp-qa-portfolio](https://github.com/Mohanad49/open-source-webapp-qa-portfolio) | Selenium/pytest |
 | `github-api` | [github-api-tests](https://github.com/Mohanad49/github-api-tests) | requests/pytest |
 | `restful-booker-api` | [api-testing-framework-ci](https://github.com/Mohanad49/api-testing-framework-ci) | Postman/Newman |
-| `caldiy-api-v2` · `caldiy-e2e` · `caldiy-bdd` · `caldiy-performance-gates` | [caldiy-qa-strategy](https://github.com/Mohanad49/caldiy-qa-strategy) | pytest/httpx, Playwright/Cucumber, k6 |
+| `llm-eval-harness` | [llm-eval-harness](https://github.com/Mohanad49/llm-eval-harness) | pytest, one run per draw |
+| `wikipedia-maestro` | [wikipedia-maestro](https://github.com/Mohanad49/wikipedia-maestro) | Maestro, Android emulator |
 
-Three of those schedules also run the same commit three times a night. That is
-not redundancy — it is the only way to generate the same-commit disagreements
-the strongest flake strategy reads, and a push-triggered suite never produces
-any.
+Five of those schedules run the same commit more than once a night — four of
+them four times over, a scheduled run plus three repeats, and Cal.diy's API
+suite twice. That is not redundancy: it is the only way to generate the
+same-commit disagreements the strongest flake strategy reads, and a
+push-triggered suite never produces any.
+
+`llm-eval-harness` gets there by a different route, and it is the more
+interesting one: it writes one JUnit file **per draw**, so five samples of the
+same case at the same commit arrive as five runs rather than as one run of five
+tests. Same evidence, produced by sampling a non-deterministic system instead of
+by repeating a deterministic one.
+
+It is also the one suite with **no nightly schedule, on purpose**. Its runs
+replay recorded cassettes, so running it again at the same commit re-ingests
+identical draws — no new information, while inflating the run count the flake
+rates are averaged over, which drags the published percentages away from what a
+single honest run measured. A schedule would have made this dashboard look
+busier and its numbers worse.
+
+The mobile suite is the cautionary tale. Its first ingest recorded **one** test
+case, because chaining flows with Maestro's `runFlow` collapses the whole suite
+into a single JUnit result named `run_all` — a flake report that can only ever
+say "something in the suite is flaky". Pointing CI at the flow directory instead
+gives each journey its own identity. A tool like this is only as good as the
+granularity of what it is fed.
 
 ---
 
