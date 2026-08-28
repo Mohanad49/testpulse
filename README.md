@@ -6,13 +6,13 @@ says what changed since the last run.
 
 [![CI](https://github.com/Mohanad49/testpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohanad49/testpulse/actions/workflows/ci.yml)
 
-**[Live dashboard →](https://testpulse-eight.vercel.app)** — real runs, exported
+**[Live dashboard →](https://testpulse-eight.vercel.app)**: real runs, exported
 as a static snapshot. Read the
 [flakiness leaderboard](https://testpulse-eight.vercel.app/suites/testpulse-dashboard-e2e/flaky)
 first; it is the point of the whole project.
 
 Eight repositories are wired to report into it through the composite action
-documented below — seven on their own nightly schedule, and one deliberately
+documented below, seven on their own nightly schedule, and one deliberately
 not. A suite appears on the dashboard after its first run lands, so the suite
 selector is the accurate record of what is actually reporting:
 
@@ -27,7 +27,7 @@ selector is the accurate record of what is actually reporting:
 | `llm-eval-harness` | [llm-eval-harness](https://github.com/Mohanad49/llm-eval-harness) | pytest, one run per draw |
 | `wikipedia-maestro` | [wikipedia-maestro](https://github.com/Mohanad49/wikipedia-maestro) | Maestro, Android emulator |
 
-Five of those schedules run the same commit more than once a night — four of
+Five of those schedules run the same commit more than once a night: four of
 them four times over, a scheduled run plus three repeats, and Cal.diy's API
 suite twice. That is not redundancy: it is the only way to generate the
 same-commit disagreements the strongest flake strategy reads, and a
@@ -41,14 +41,14 @@ by repeating a deterministic one.
 
 It is also the one suite with **no nightly schedule, on purpose**. Its runs
 replay recorded cassettes, so running it again at the same commit re-ingests
-identical draws — no new information, while inflating the run count the flake
+identical draws, no new information, while inflating the run count the flake
 rates are averaged over, which drags the published percentages away from what a
 single honest run measured. A schedule would have made this dashboard look
 busier and its numbers worse.
 
 The mobile suite is the cautionary tale. Its first ingest recorded **one** test
 case, because chaining flows with Maestro's `runFlow` collapses the whole suite
-into a single JUnit result named `run_all` — a flake report that can only ever
+into a single JUnit result named `run_all`, a flake report that can only ever
 say "something in the suite is flaky". Pointing CI at the flow directory instead
 gives each journey its own identity. A tool like this is only as good as the
 granularity of what it is fed.
@@ -68,7 +68,7 @@ Both show up as red. So the suite gets a retry bolted on, the red goes away, and
 the real bug ships. Or the test gets skipped "temporarily" and nobody ever
 un-skips it.
 
-The information needed to tell them apart exists — it is just thrown away at the
+The information needed to tell them apart exists, it is just thrown away at the
 end of every run. TestPulse keeps it.
 
 I built this after spending a year on a QA team where "is that test flaky or did
@@ -102,22 +102,22 @@ surfaced through a REST API, a dashboard and a pull-request comment.
 
 ## The interesting part: two flake strategies, because one is not enough
 
-**`same-commit` — near-proof, low recall.** If one commit produced two different
+**`same-commit`, near-proof, low recall.** If one commit produced two different
 outcomes, the code did not change and the result did. Two sources: two runs of
 the same SHA disagreeing, or a single result that was retried and went green
 (runners only retry a test that did not pass). Almost no false positives. Finds
 nothing at all unless your suite retries or CI runs a commit twice.
 
-**`rolling-flip` — works anywhere, lower precision.** Flaky if pass rate is
+**`rolling-flip`, works anywhere, lower precision.** Flaky if pass rate is
 between 0.05 and 0.95 **and** flip rate exceeds 0.20, over at least 5 scored runs.
 
 Every threshold is doing a job:
 
 | Gate | Excludes |
 |---|---|
-| pass rate > 0.05 | Tests that always fail. Predictable ≠ flaky — that one is just broken |
+| pass rate > 0.05 | Tests that always fail. Predictable ≠ flaky, that one is just broken |
 | pass rate < 0.95 | One unlucky failure in fifty runs. A bad night, not a pattern |
-| flip rate > 0.20 | **The one that matters.** A test that passed 30× then failed 20× has a pass rate of 0.6 — dead centre of the band — but flipped *once*. That is a regression with a specific cause, and calling it flaky sends someone hunting a race condition that does not exist |
+| flip rate > 0.20 | **The one that matters.** A test that passed 30× then failed 20× has a pass rate of 0.6, dead centre of the band, but flipped *once*. That is a regression with a specific cause, and calling it flaky sends someone hunting a race condition that does not exist |
 | ≥ 5 scored runs | Two runs, one pass one fail: pass rate 0.5, flip rate 1.0, clears everything. Far more likely a regression than a flake |
 
 Nothing is hardcoded. `testpulse.toml`, or `TESTPULSE_FLAKE__FLIP_RATE_THRESHOLD`
@@ -132,7 +132,7 @@ by flip rate separates a coin-toss from a clean regression with the same pass
 rate.
 
 **It describes `rolling-flip` only.** A `same-commit` finding can legitimately
-score 0.00 — one run, retried, went green: pass rate 100%, flip rate 0. Sorting
+score 0.00, one run, retried, went green: pass rate 100%, flip rate 0. Sorting
 on the score alone put the most conclusively flaky test in the suite at the
 bottom of the leaderboard. That was a real bug, found by running real data
 through it.
@@ -149,7 +149,7 @@ separate, and red/green is the first thing every test tool reaches for.
 So colour is never the only channel. Every cell carries a distinguishable glyph
 (`▍` passed, `✕` failed, `!` error, `–` skipped). Printed greyscale, screenshotted
 into a report, or viewed with deuteranopia, the pattern still reads. A pass that
-only happened after a retry gets a third channel — an outline — because that
+only happened after a retry gets a third channel, an outline, because that
 single cell is same-commit flake evidence on its own and must not look like an
 ordinary pass.
 
@@ -172,7 +172,7 @@ violations on broken markup so a green suite means something.
 
 "47 tests failed" is useless in a pull request because 45 of them were already
 failing on main. Pre-existing failures are counted and deliberately **not**
-listed — listing them is how the comment becomes a wall of red people scroll past.
+listed, listing them is how the comment becomes a wall of red people scroll past.
 
 ## Quarantine expires
 
@@ -233,7 +233,7 @@ unparseable report, `3` already ingested, `4` bad usage, `5` something got worse
 | Allure results | directory | not yet |
 
 That column is the single most consequential thing on this page. `same-commit`
-detection needs retry data, and only one of these four provides it — which is why
+detection needs retry data, and only one of these four provides it, which is why
 `retry_count` is nullable and `NULL` is not `0`. A format that *cannot* report
 retries must not look like one reporting none, or the strategy runs happily and
 finds nothing while appearing to work.
@@ -256,7 +256,7 @@ Two things I would want a reviewer to notice:
 **Fixtures are real reporter output**, captured from real suites or produced by
 running a throwaway one. Never hand-written. A fixture I write encodes the same
 assumptions as the parser I am testing, so it passes while the parser fails on a
-real report. Using real files found three bugs immediately — including that Allure
+real report. Using real files found three bugs immediately, including that Allure
 attachments live nested inside steps, not on the result (0 of 270 real results had
 a top-level attachment; 47 had nested ones), so the obvious implementation returns
 an empty list for every test and *looks* correct.
@@ -264,12 +264,12 @@ an empty list for every test and *looks* correct.
 **The meta-tests.** The OpenAPI contract suite has a test asserting the validator
 rejects a broken payload, and the accessibility suite has a test asserting axe
 reports violations on broken markup. A green suite is only evidence if the
-checker is demonstrably running — and my first contract-test implementation did
+checker is demonstrably running, and my first contract-test implementation did
 silently resolve nothing.
 
 ## Design decisions
 
-[DECISIONS.md](DECISIONS.md) — one section per phase, every entry with the
+[DECISIONS.md](DECISIONS.md), one section per phase, every entry with the
 alternative rejected and what it costs. It also records what I got wrong:
 
 - an `allow_duplicate` flag the unique constraint made impossible
@@ -286,7 +286,7 @@ Postgres, `testpulse export` dumps the exact shapes the API returns into JSON, a
 Vercel serves those files as a static site.
 
 That is a deliberate trade, not a shortcut. Every free app host either sleeps
-between requests — a ~50 second cold start on the one visit that matters — or
+between requests, a ~50 second cold start on the one visit that matters, or
 withdraws its free tier eventually. A file on a CDN does neither. The cost is
 liveness: the demo is as fresh as the last nightly run, and the dashboard says so
 in a banner rather than letting anyone assume otherwise.
@@ -302,14 +302,14 @@ VITE_DATA_MODE=static pnpm build
 For a self-hosted instance, `POST /api/ingest` requires
 `Authorization: Bearer <key>` when `TESTPULSE_INGEST_KEYS` is set, and the app
 **refuses to boot** under `TESTPULSE_ENV=production` with no key configured.
-Reads stay open — the dashboard's whole purpose is being linkable.
+Reads stay open, the dashboard's whole purpose is being linkable.
 
 ## What I would build next
 
 In rough order of what I would actually reach for first:
 
 1. **Make the action POST to the API.** It writes to the database directly today,
-   which means handing every CI job a production database credential — worse than
+   which means handing every CI job a production database credential, worse than
    a scoped API key. The endpoint and auth exist; the CLI cannot target them yet.
 2. **Reconstruct Allure retries** by correlating `historyId` across result files.
    That would let `same-commit` read Allure data, which is currently the largest
@@ -321,8 +321,8 @@ In rough order of what I would actually reach for first:
    the whole window from raw rows. Fine at this size; the fix is not a cleverer
    query.
 5. **Failure clustering by embedding rather than template match.** Exact template
-   matching biases hard toward splitting, which is the right default — a false
-   merge hides a second bug inside a cluster that already looks explained — but it
+   matching biases hard toward splitting, which is the right default, a false
+   merge hides a second bug inside a cluster that already looks explained, but it
    misses genuinely-same failures worded differently.
 
 ## Layout
