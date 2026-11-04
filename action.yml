@@ -90,7 +90,13 @@ runs:
       # the wrong one - a bug in that conditional would fail exactly the way this
       # already failed once: silently, and only in production. A ~3 second wheel
       # install is the cheaper trade.
-      run: pipx install "testpulse-core[postgres] @ git+https://github.com/Mohanad49/testpulse@main#subdirectory=packages/testpulse-core"
+      #
+      # Installed from this action's own copy of the repo, not from git. GitHub
+      # has already downloaded the repo at whatever ref the caller pinned (that's
+      # GITHUB_ACTION_PATH), so this installs exactly that code. Installing from
+      # @main meant pinning the action to a tag or a commit didn't pin anything:
+      # you still got whatever was on main that day.
+      run: pipx install "testpulse-core[postgres] @ file://${GITHUB_ACTION_PATH}/packages/testpulse-core"
 
     - name: Prepare database
       shell: bash

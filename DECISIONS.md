@@ -1255,3 +1255,37 @@ cheaper trade.
 test against a real Postgres. Nothing in CI currently runs `testpulse ingest`
 the way the action runs it. That is the actual gap; the missing extra was just
 the first thing to fall through it.
+
+---
+
+## Later changes
+
+### The action now installs the code it ships with
+
+`action.yml` used to install `testpulse-core` from `git+https://...@main`. Every
+repo that uses the action points at `@main` too, which hid the problem: the
+action's version and the code it ran were two separate things. Pin the action to
+a tag or a commit and you'd still get whatever was on `main` that day.
+
+Even on `@main` there was a small gap. The runner downloads the action at one
+commit, and pipx then cloned `main` again seconds later. A push landing in
+between would have split them.
+
+GitHub already downloads the whole repo to run the action and exposes it as
+`GITHUB_ACTION_PATH`, so the action installs from there now. The ref the caller
+pins is the code that runs, and there's no second clone per job.
+
+Before changing it I installed from a `git archive` copy of the repo, which has
+no `.git` directory, same as what the runner downloads. pipx recorded the
+`file://` path as the source, the `[postgres]` extra came along, and the
+installed CLI ingested a real report.
+
+**Rejected:** publishing `testpulse-core` to PyPI and pinning a version in the
+action. That's the usual answer once other people depend on a tool, but it adds
+a release step and two version numbers to keep in sync by hand, which is the
+same kind of drift this removes.
+
+This came up when GitHub offered to list the action on the Marketplace. A listing
+says `@v1` means v1, and until this change it didn't. The other thing that should
+block a listing is still open: the action takes a raw database URL instead of an
+ingest key.
