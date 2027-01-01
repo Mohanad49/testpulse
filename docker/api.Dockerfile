@@ -12,6 +12,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY packages/testpulse-core/pyproject.toml packages/testpulse-core/
 COPY packages/testpulse-api/pyproject.toml packages/testpulse-api/
+# The wheel carries the migrations, so the first sync needs them too.
+COPY packages/testpulse-core/alembic packages/testpulse-core/alembic
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev --extra postgres
 

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session, sessionmaker
@@ -33,6 +36,22 @@ def create_db_engine(database_url: str | None = None) -> Engine:
             cursor.close()
 
     return engine
+
+
+def migrate() -> None:
+    """Bring the configured database to the current schema, creating it if needed.
+
+    An installed wheel carries the migrations beside this package. A checkout keeps
+    them at ``packages/testpulse-core/alembic``, where the alembic CLI expects them.
+    """
+    package = Path(__file__).resolve().parents[1]
+    installed = package / "migrations"
+    config = Config()
+    config.set_main_option(
+        "script_location",
+        str(installed if installed.is_dir() else package.parents[1] / "alembic").replace("%", "%%"),
+    )
+    command.upgrade(config, "head")
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

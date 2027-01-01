@@ -26,6 +26,7 @@ from testpulse_core.parsers import (
 )
 from testpulse_core.report import render_markdown
 from testpulse_core.storage.db import create_db_engine, session_scope
+from testpulse_core.storage.db import migrate as migrate_database
 from testpulse_core.storage.queries import list_suites, run_report, suite_metrics
 from testpulse_core.storage.repository import DuplicateRunError, store_run
 
@@ -47,6 +48,13 @@ cannot tell those apart has to treat both as a broken build."""
 
 quarantine_app = typer.Typer(help="Manage quarantined tests.", no_args_is_help=True)
 app.add_typer(quarantine_app, name="quarantine")
+
+
+@app.command()
+def migrate() -> None:
+    """Create the database tables, or bring them up to date. Safe to run again."""
+    migrate_database()
+    typer.echo("Database is up to date.")
 
 
 @app.command()

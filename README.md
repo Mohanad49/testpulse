@@ -195,7 +195,7 @@ Or piecemeal:
 
 ```bash
 uv sync
-cd packages/testpulse-core && uv run --project .. alembic upgrade head
+uv run testpulse migrate                                     # create the tables
 
 uv run testpulse ingest --format junit --path ./reports/junit.xml \
   --suite admin-portal-e2e --commit "$GITHUB_SHA" --branch main --env chrome-ci
@@ -211,13 +211,26 @@ cd packages/testpulse-web && pnpm install && pnpm dev         # dashboard
 In CI:
 
 ```yaml
-- uses: Mohanad49/testpulse@main
+- uses: Mohanad49/testpulse@v0.1.0
+  if: always()                 # a failed run is the one worth recording
+  continue-on-error: true      # a database outage should not redden your suite
   with:
     path: ./playwright-report.json
     format: playwright
     suite: admin-portal-e2e
     database-url: ${{ secrets.TESTPULSE_DATABASE_URL }}
+    migrate: "true"            # first run on a new database; then remove it
 ```
+
+`database-url` is any Postgres the runner can reach, written as
+`postgresql+psycopg://user:password@host/name`. Use one that
+holds test results and nothing else: the action writes to it directly, so every
+job that reports needs that credential. Without it the action still parses the
+report and comments, but each run starts with an empty history.
+
+The pull request comment needs `permissions: pull-requests: write` on the job.
+The action is tested on Linux, macOS and Windows runners by
+[`action.yml`](.github/workflows/action.yml), starting from no database.
 
 Exit codes are distinct because that is all a pipeline reads reliably: `2`
 unparseable report, `3` already ingested, `4` bad usage, `5` something got worse.

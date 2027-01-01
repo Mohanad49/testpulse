@@ -37,8 +37,8 @@ Optional sanity check from your laptop:
 cd ~/Coding/testpulse
 export TESTPULSE_DATABASE_URL='postgresql+psycopg://...'   # the edited string
 uv sync --all-extras
-cd packages/testpulse-core && uv run --project .. alembic upgrade head
-cd ../.. && uv run testpulse suites     # prints nothing yet - correct, it is empty
+uv run testpulse migrate
+uv run testpulse suites     # prints nothing yet - correct, it is empty
 ```
 
 If that runs without error the string is right. CI migrates on its own, so this
