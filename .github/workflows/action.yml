@@ -1,0 +1,89 @@
+name: Action
+
+# The composite action, used the way another repository would use it: with no
+# database, no secrets and no checkout of TestPulse beyond the action itself.
+# The other suites use the action against a database that was migrated long ago,
+# so nothing else notices when it stops working for somebody new.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  first-run:
+    name: First run on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write a passing and a failing report
+        shell: bash
+        run: |
+          cat > green.xml <<'XML'
+          <testsuite name="cart" tests="2" failures="0" timestamp="2026-01-01T00:00:00">
+            <testcase classname="cart" name="adds_item" time="0.1"/>
+            <testcase classname="cart" name="removes_item" time="0.1"/>
+          </testsuite>
+          XML
+          cat > red.xml <<'XML'
+          <testsuite name="cart" tests="2" failures="1" timestamp="2026-01-01T01:00:00">
+            <testcase classname="cart" name="adds_item" time="0.1"/>
+            <testcase classname="cart" name="removes_item" time="0.1"><failure message="expected 0 items, got 1"/></testcase>
+          </testsuite>
+          XML
+
+      - name: Ingest the passing report
+        id: green
+        uses: ./
+        with:
+          path: green.xml
+          format: junit
+          suite: action-first-run
+          comment: "false"
+
+      - name: Ingest the failing report
+        id: red
+        uses: ./
+        with:
+          path: red.xml
+          format: junit
+          suite: action-first-run
+          # One comment per pull request, from one of the three runners.
+          comment: ${{ matrix.os == 'ubuntu-latest' }}
+
+      - name: Ingest it again, and fail on what got worse
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          path: red.xml
+          format: junit
+          suite: action-first-run
+          comment: "false"
+          fail-on-new: "true"
+
+      - name: Check the outputs
+        shell: bash
+        env:
+          GREEN_RUN: ${{ steps.green.outputs.run-id }}
+          GREEN_NEWS: ${{ steps.green.outputs.has-bad-news }}
+          RED_RUN: ${{ steps.red.outputs.run-id }}
+          RED_NEWS: ${{ steps.red.outputs.has-bad-news }}
+          GATE: ${{ steps.gate.outcome }}
+        run: |
+          echo "green: run=$GREEN_RUN bad-news=$GREEN_NEWS | red: run=$RED_RUN bad-news=$RED_NEWS | gate: $GATE"
+          [ -n "$GREEN_RUN" ] && [ "$GREEN_NEWS" = "false" ]
+          [ -n "$RED_RUN" ] && [ "$RED_RUN" != "$GREEN_RUN" ] && [ "$RED_NEWS" = "true" ]
+          [ "$GATE" = "failure" ]
+          grep -q "removes_item" testpulse-comment.md

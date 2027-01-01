@@ -1289,3 +1289,27 @@ This came up when GitHub offered to list the action on the Marketplace. A listin
 says `@v1` means v1, and until this change it didn't. The other thing that should
 block a listing is still open: the action takes a raw database URL instead of an
 ingest key.
+
+### The first release, and what a first run showed
+
+Before tagging `v0.1.0` I ran the action the way somebody new would, with no
+database. It failed on the first query: no such table. Every suite that used the
+action pointed at a database CI had migrated long before, so nothing here could
+have noticed. The documented way to create the tables was a command run from a
+checkout, which an outside user doesn't have.
+
+`testpulse migrate` now does it from the installed package, with the migrations
+inside the wheel. The action runs it for the runner-local SQLite file every time,
+because that file is always new. For a database somebody passes in, it is an
+input and off by default: a job that reports results shouldn't change a schema
+without being asked.
+
+The same read found three smaller things. The install URL was built by pasting
+`GITHUB_ACTION_PATH` after `file://`, which isn't a URL on Windows. The
+`python-version` input set up a Python that pipx then ignored. And the comment
+was looked up in the first 30 comments only, so a busy pull request would have
+got a new one on every push. `.github/workflows/action.yml` now uses the action
+from nothing on Linux, macOS and Windows.
+
+**Not done:** a Marketplace listing. The reason above still stands: the action
+takes a database URL where it should take an ingest key.

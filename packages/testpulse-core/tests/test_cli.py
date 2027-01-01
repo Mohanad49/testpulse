@@ -309,3 +309,17 @@ def test_removing_a_test_that_is_not_quarantined_is_a_usage_error(db_url):
     )
     assert result.exit_code == EXIT_USAGE
     assert "not quarantined" in result.output
+
+
+def test_migrate_makes_a_new_database_usable_and_is_safe_to_repeat(tmp_path, monkeypatch):
+    """Somebody who installed the package has no alembic.ini and no checkout."""
+    url = f"sqlite:///{tmp_path / 'new.db'}"
+    monkeypatch.setenv("TESTPULSE_DATABASE_URL", url)
+    assert runner.invoke(app, ingest_args(url)).exit_code != 0  # no tables yet
+
+    for _ in range(2):
+        result = runner.invoke(app, ["migrate"])
+        assert result.exit_code == 0, result.output
+
+    result = runner.invoke(app, ingest_args(url))
+    assert result.exit_code == 0, result.output

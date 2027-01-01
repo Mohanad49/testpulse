@@ -49,6 +49,14 @@ inputs:
       blocking merges the day it is installed gets uninstalled.
     required: false
     default: "false"
+  migrate:
+    description: >
+      Create or update the tables in the database at database-url before
+      ingesting. Turn it on for the first run against a new database. Off by
+      default, so that a job which only reports results never changes a schema.
+      The runner-local SQLite file is always migrated, since it is always new.
+    required: false
+    default: "false"
   replace:
     description: Overwrite a previously ingested run with the same natural key.
     required: false
@@ -96,22 +104,34 @@ runs:
       # GITHUB_ACTION_PATH), so this installs exactly that code. Installing from
       # @main meant pinning the action to a tag or a commit didn't pin anything:
       # you still got whatever was on main that day.
-      run: pipx install "testpulse-core[postgres] @ file://${GITHUB_ACTION_PATH}/packages/testpulse-core"
+      #
+      # Python builds the URL because GITHUB_ACTION_PATH has backslashes and a
+      # drive letter on Windows, and `file://D:\a\...` is not a URL. --python
+      # makes python-version mean something: pipx otherwise uses its own.
+      run: |
+        SOURCE=$(python -c 'import os, pathlib; print(pathlib.Path(os.environ["GITHUB_ACTION_PATH"], "packages", "testpulse-core").resolve().as_uri())')
+        pipx install --python "$(python -c 'import sys; print(sys.executable)')" "testpulse-core[postgres] @ ${SOURCE}"
 
     - name: Prepare database
       shell: bash
       env:
-        TESTPULSE_DATABASE_URL: ${{ inputs.database-url }}
+        DATABASE_URL: ${{ inputs.database-url }}
+        TESTPULSE_DATABASE_URL: ${{ inputs.database-url || 'sqlite:///testpulse.db' }}
+        PYTHONUTF8: "1"
       run: |
-        if [ -z "${TESTPULSE_DATABASE_URL}" ]; then
+        if [ -z "${DATABASE_URL}" ]; then
           echo "::warning::No database-url supplied. Using a runner-local SQLite file, so this run has no history to compare against."
+          testpulse migrate
+        elif [ "${{ inputs.migrate }}" = "true" ]; then
+          testpulse migrate
         fi
 
     - name: Ingest results
       id: ingest
       shell: bash
       env:
-        TESTPULSE_DATABASE_URL: ${{ inputs.database-url }}
+        TESTPULSE_DATABASE_URL: ${{ inputs.database-url || 'sqlite:///testpulse.db' }}
+        PYTHONUTF8: "1"
       run: |
         set -o pipefail
         ARGS=(--format "${{ inputs.format }}" --path "${{ inputs.path }}" --suite "${{ inputs.suite }}"
@@ -160,7 +180,8 @@ runs:
       id: report
       shell: bash
       env:
-        TESTPULSE_DATABASE_URL: ${{ inputs.database-url }}
+        TESTPULSE_DATABASE_URL: ${{ inputs.database-url || 'sqlite:///testpulse.db' }}
+        PYTHONUTF8: "1"
       run: |
         set +e
         testpulse report \
@@ -197,8 +218,10 @@ runs:
           const { owner, repo } = context.repo;
           const issue_number = context.issue.number;
 
-          const existing = (await github.rest.issues.listComments({ owner, repo, issue_number }))
-            .data.find((c) => c.body?.includes(marker));
+          // Every page. The first one holds 30 comments, and on a busier pull
+          // request the marker sits further down, so each push added a new comment.
+          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+          const existing = comments.find((c) => c.body?.includes(marker));
 
           const payload = `${body}\n${marker}`;
           if (existing) {
